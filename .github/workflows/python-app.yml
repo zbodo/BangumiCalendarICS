@@ -21,6 +21,8 @@ jobs:
   build:
 
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - uses: actions/checkout@v3
@@ -34,19 +36,27 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Test calendar generation and API failure handling
+        run: python -m unittest discover -s tests -v
+
       - name: run mainCode
+        if: github.event_name != 'pull_request'
+        env:
+          USERID: ${{ secrets.USERID }}
         run: python main.py
 
-      - name: commit
+      - name: Publish calendar if changed
+        if: github.event_name != 'pull_request'
         run: |
-          git config --global user.email bgmRobot@github.com
-          git config --global user.name githubAction
-          git add .
-          git commit -m "update" -a
-
-      - name: Push changes
-        uses: ad-m/github-push-action@master
+          git config user.email bgmRobot@github.com
+          git config user.name githubAction
+          git add -- target.ics
+          if git diff --cached --quiet; then
+            echo "Calendar unchanged"
+          else
+            git commit -m "update calendar"
+            git push origin HEAD:main
+          fi
 
 env:
-  #设置secrets的环境变量
-  USERID: ${{ secrets.USERID }}
+  PYTHONDONTWRITEBYTECODE: '1'
