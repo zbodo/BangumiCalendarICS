@@ -1,31 +1,44 @@
+import os
+from collections import Counter
+
 import util
 from iCal import iCal
 from reptile import data
-import os
 
-'''
-step 1 通过用户名获取订阅的番组id
-step 2 通过番组id获取章节信息
-step 3 将信息进行整合导出到ics
-'''
 
-if __name__ == '__main__':
-
-    userid = os.environ["USERID"]
-    data = data(userid)
-    # step 1 通过用户名获取订阅的番组id
-    data.getsubjects()
-    # step 2 通过番组id获取章节信息
-    data.geteps()
-    # 将信息进行整合导出到ics
+def build_calendar(userid, subjects, episodes):
     icl = iCal()
-    for key in data.subjects:
-        for i in data.epdict[key.id]:
-            # 判定日历格式是否正确
-            if len(i.airdate) == 10:
-                icl.setEvent(summary=util.genSummary(key.name, key.name_cn, i.ep),
-                             time=util.genDate(i.airdate),
-                             uuid=util.genUUID(key.id, i.ep, userid),
-                             descripion=util.genDec(key.summary, i.name_cn))
+    seen_uids = set()
+    for subject in subjects:
+        records = episodes[subject.id]
+        # Keep the original UID for ordinary, uniquely numbered main episodes.
+        # Extras and ambiguous numbers use the actual Bangumi record ID,
+        # independent of air date, order, or other extras being present.
+        counts = Counter(record.ep for record in records if record.type == 0)
+        for record in records:
+            if len(record.airdate) != 10:
+                continue
+            if record.type == 0 and record.ep > 0 and counts[record.ep] == 1:
+                uid = util.genUUID(subject.id, record.ep, userid)
+            else:
+                if type(record.id) is not int or record.id <= 0:
+                    raise ValueError("Missing stable Bangumi episode ID")
+                uid = util.genUUID(subject.id, f"episode-{record.id}", userid)
+            if uid in seen_uids:
+                raise ValueError(f"Duplicate episode UID: {uid}")
+            seen_uids.add(uid)
+            icl.setEvent(
+                summary=util.genSummary(subject.name, subject.name_cn, record.ep),
+                time=util.genDate(record.airdate),
+                uuid=uid,
+                descripion=util.genDec(subject.summary, record.name_cn),
+            )
+    return icl
 
-    icl.write()
+
+if __name__ == "__main__":
+    userid = os.environ["USERID"]
+    client = data(userid)
+    client.getsubjects()
+    client.geteps()
+    build_calendar(userid, client.subjects, client.epdict).write()
