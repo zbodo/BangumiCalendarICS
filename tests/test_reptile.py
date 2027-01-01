@@ -33,7 +33,7 @@ def subject(id=123):
 
 
 def episode(n=1):
-    return {"airdate": "2026-12-29", "name": "Episode", "name_cn": "第1集", "ep": n}
+    return {"airdate": "2026-12-29", "name": "Episode", "name_cn": "第1集", "ep": n, "id": 1000+n, "type": 0}
 
 
 class ClientTests(unittest.TestCase):

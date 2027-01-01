@@ -10,8 +10,10 @@ class project:
 
 
 class ep:
-    def __init__(self, airdate="", name="", name_cn="", ep=""):
+    def __init__(self, airdate="", name="", name_cn="", ep="", id=None, type=0):
         self.ep = ep
+        self.id = id
+        self.type = type
         self.name_cn = name_cn
         self.name = name
         self.airdate = airdate

@@ -110,5 +110,5 @@ class data:
         episode_dict = {}
         for i in self.subjects:
             eps = self._fetch_all(self.epsUrl, {"subject_id": i.id}, f"Bangumi episodes for subject {i.id}")
-            episode_dict[i.id] = [ep(j["airdate"] or "", j["name"], j["name_cn"], j["ep"]) for j in eps]
+            episode_dict[i.id] = [ep(j["airdate"] or "", j["name"], j["name_cn"], j["ep"], j["id"], j["type"]) for j in eps]
         self.epdict = episode_dict
